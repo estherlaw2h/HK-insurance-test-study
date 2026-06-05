@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#176b6b" />
+    <title>长期保险模拟试题学习</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="kicker">试卷三 2025 年版</p>
+        <h1>长期保险模拟试题学习</h1>
+      </div>
+      <div class="stats" aria-label="学习统计">
+        <div><strong id="totalCount">0</strong><span>题库</span></div>
+        <div><strong id="answeredCount">0</strong><span>已答</span></div>
+        <div><strong id="wrongCount">0</strong><span>错题</span></div>
+        <div><strong id="accuracyRate">0%</strong><span>正确率</span></div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar" aria-label="学习控制">
+        <section>
+          <h2>模式</h2>
+          <div class="segmented">
+            <button class="active" data-mode="all">全部</button>
+            <button data-mode="wrong">错题</button>
+            <button data-mode="unanswered">未答</button>
+          </div>
+        </section>
+
+        <section>
+          <h2>章节</h2>
+          <select id="chapterFilter" aria-label="选择章节"></select>
+        </section>
+
+        <section>
+          <h2>搜索</h2>
+          <input id="searchInput" type="search" placeholder="题号、章节或关键词" />
+        </section>
+
+        <section class="actions">
+          <button id="shuffleBtn" type="button">随机一题</button>
+          <button id="resetBtn" type="button">清空记录</button>
+        </section>
+
+        <section>
+          <h2>题目列表</h2>
+          <div id="questionList" class="question-list"></div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <nav class="question-nav" aria-label="题目导航">
+          <button id="prevBtn" type="button">上一题</button>
+          <span id="positionLabel">第 0 / 0 题</span>
+          <button id="nextBtn" type="button">下一题</button>
+        </nav>
+
+        <article class="question-panel">
+          <div class="question-meta">
+            <span id="questionNumber">题号</span>
+            <span id="chapterLabel">章节</span>
+            <span id="statusLabel">未作答</span>
+          </div>
+          <h2 id="questionText"></h2>
+          <div id="options" class="options"></div>
+          <div id="feedback" class="feedback" aria-live="polite"></div>
+          <div class="panel-actions">
+            <button id="markWrongBtn" type="button">加入错题</button>
+            <button id="clearWrongBtn" type="button">移出错题</button>
+          </div>
+        </article>
+
+        <section class="review">
+          <h2>错题整理</h2>
+          <div id="wrongSummary" class="wrong-summary"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="questions.js"></script>
+    <script src="app.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    </script>
+  </body>
+</html>
