@@ -1,15 +1,20 @@
-const questions = window.QUESTION_BANK || [];
-const storageKey = "long-term-insurance-study-v1";
+const banks = window.QUESTION_BANKS || [
+  { id: "paper3", title: "卷三：长期保险", questions: window.QUESTION_BANK || [] },
+];
+const storageKey = "iiqe-study-progress-v4";
 
 const state = {
+  paperId: banks[0]?.id || "paper3",
   mode: "all",
   chapter: "all",
   query: "",
-  currentNumber: questions[0]?.number || 0,
+  currentNumber: banks[0]?.questions?.[0]?.number || 0,
   progress: loadProgress(),
 };
 
 const els = {
+  paperKicker: document.querySelector("#paperKicker"),
+  paperFilter: document.querySelector("#paperFilter"),
   totalCount: document.querySelector("#totalCount"),
   answeredCount: document.querySelector("#answeredCount"),
   wrongCount: document.querySelector("#wrongCount"),
@@ -26,9 +31,11 @@ const els = {
   questionText: document.querySelector("#questionText"),
   options: document.querySelector("#options"),
   feedback: document.querySelector("#feedback"),
+  chapterBoard: document.querySelector("#chapterBoard"),
   wrongSummary: document.querySelector("#wrongSummary"),
   markWrongBtn: document.querySelector("#markWrongBtn"),
   clearWrongBtn: document.querySelector("#clearWrongBtn"),
+  retryWrongBtn: document.querySelector("#retryWrongBtn"),
   shuffleBtn: document.querySelector("#shuffleBtn"),
   resetBtn: document.querySelector("#resetBtn"),
 };
@@ -47,13 +54,38 @@ function saveProgress() {
 }
 
 function progressFor(number) {
-  if (!state.progress[number]) {
-    state.progress[number] = { selected: "", wrong: false, attempts: 0 };
+  if (!state.progress[state.paperId]) {
+    state.progress[state.paperId] = {};
   }
-  return state.progress[number];
+  if (!state.progress[state.paperId][number]) {
+    state.progress[state.paperId][number] = {
+      selected: "",
+      wrong: false,
+      totalAttempts: 0,
+      wrongAttempts: 0,
+      retrying: false,
+    };
+  }
+  const progress = state.progress[state.paperId][number];
+  if (progress.attempts && !progress.totalAttempts) progress.totalAttempts = progress.attempts;
+  if (typeof progress.totalAttempts !== "number") progress.totalAttempts = 0;
+  if (typeof progress.wrongAttempts !== "number") progress.wrongAttempts = progress.wrong ? 1 : 0;
+  if (typeof progress.retrying !== "boolean") progress.retrying = false;
+  if (typeof progress.selected !== "string") progress.selected = "";
+  if (typeof progress.wrong !== "boolean") progress.wrong = false;
+  return state.progress[state.paperId][number];
+}
+
+function currentBank() {
+  return banks.find((bank) => bank.id === state.paperId) || banks[0] || { questions: [], title: "" };
+}
+
+function currentQuestions() {
+  return currentBank().questions || [];
 }
 
 function filteredQuestions() {
+  const questions = currentQuestions();
   const query = state.query.trim().toLowerCase();
   return questions.filter((question) => {
     const progress = progressFor(question.number);
@@ -74,6 +106,7 @@ function filteredQuestions() {
 }
 
 function currentQuestion() {
+  const questions = currentQuestions();
   return questions.find((question) => question.number === state.currentNumber) || questions[0];
 }
 
@@ -82,7 +115,15 @@ function setCurrent(number) {
   render();
 }
 
+function renderPapers() {
+  els.paperFilter.innerHTML = banks
+    .map((bank) => `<option value="${bank.id}">${bank.title}</option>`)
+    .join("");
+  els.paperFilter.value = state.paperId;
+}
+
 function renderChapters() {
+  const questions = currentQuestions();
   const roots = [...new Set(questions.map((q) => q.chapter.split(".")[0]).filter(Boolean))].sort(
     (a, b) => Number(a) - Number(b)
   );
@@ -90,9 +131,11 @@ function renderChapters() {
     `<option value="all">全部章节</option>`,
     ...roots.map((chapter) => `<option value="${chapter}">第 ${chapter} 章</option>`),
   ].join("");
+  els.chapterFilter.value = state.chapter;
 }
 
 function renderStats() {
+  const questions = currentQuestions();
   const answered = questions.filter((q) => progressFor(q.number).selected);
   const wrong = questions.filter((q) => progressFor(q.number).wrong);
   const correct = answered.filter((q) => progressFor(q.number).selected === q.answer);
@@ -100,6 +143,7 @@ function renderStats() {
   els.answeredCount.textContent = answered.length;
   els.wrongCount.textContent = wrong.length;
   els.accuracyRate.textContent = answered.length ? `${Math.round((correct.length / answered.length) * 100)}%` : "0%";
+  els.paperKicker.textContent = `${currentBank().title} · 2025 年版`;
 }
 
 function renderQuestionList(list) {
@@ -113,8 +157,8 @@ function renderQuestionList(list) {
     const progress = progressFor(question.number);
     const button = document.createElement("button");
     if (question.number === state.currentNumber) button.classList.add("active");
-    const status = progress.selected ? (progress.selected === question.answer ? "对" : "错") : "";
-    const badgeClass = progress.selected ? (progress.selected === question.answer ? "good" : "bad") : "";
+    const status = progress.wrong ? "错" : progress.selected ? "对" : "";
+    const badgeClass = progress.wrong ? "bad" : progress.selected ? "good" : "";
     button.innerHTML = `
       <strong>${question.number}</strong>
       <small>${question.chapter}</small>
@@ -135,11 +179,13 @@ function renderQuestion(list) {
   els.positionLabel.textContent = `第 ${Math.max(position, 1)} / ${Math.max(list.length, 1)} 题`;
   els.questionNumber.textContent = `第 ${question.number} 题`;
   els.chapterLabel.textContent = `章节 ${question.chapter}`;
-  els.statusLabel.textContent = progress.selected
-    ? progress.selected === question.answer
-      ? "已答对"
-      : "已答错"
-    : "未作答";
+  els.statusLabel.textContent = progress.retrying
+    ? `错题重做 · 已答 ${progress.totalAttempts} 次 · 错 ${progress.wrongAttempts} 次`
+    : progress.selected
+      ? progress.wrong
+        ? `错题 · 已答 ${progress.totalAttempts} 次 · 错 ${progress.wrongAttempts} 次`
+        : `已掌握 · 已答 ${progress.totalAttempts} 次 · 错 ${progress.wrongAttempts} 次`
+      : "未作答";
   els.questionText.textContent = question.question;
   els.options.innerHTML = "";
 
@@ -147,7 +193,7 @@ function renderQuestion(list) {
     const letter = key.toUpperCase();
     const button = document.createElement("button");
     button.className = "option";
-    if (progress.selected) {
+    if (progress.selected && !progress.retrying) {
       if (letter === question.answer) button.classList.add("correct");
       if (letter === progress.selected && letter !== question.answer) button.classList.add("wrong");
     }
@@ -156,7 +202,10 @@ function renderQuestion(list) {
     els.options.appendChild(button);
   });
 
-  if (!progress.selected) {
+  if (progress.retrying) {
+    els.feedback.className = "feedback";
+    els.feedback.textContent = `错题重做中。历史：已答 ${progress.totalAttempts} 次，错 ${progress.wrongAttempts} 次。`;
+  } else if (!progress.selected) {
     els.feedback.className = "feedback";
     els.feedback.textContent = "选择一个答案后会立即显示结果。";
   } else if (progress.selected === question.answer) {
@@ -168,7 +217,55 @@ function renderQuestion(list) {
   }
 }
 
+function chapterRoot(question) {
+  return question.chapter.split(".")[0] || "其他";
+}
+
+function renderChapterBoard() {
+  const questions = currentQuestions();
+  const groups = new Map();
+  questions.forEach((question) => {
+    const chapter = chapterRoot(question);
+    if (!groups.has(chapter)) groups.set(chapter, []);
+    groups.get(chapter).push(question);
+  });
+  els.chapterBoard.innerHTML = "";
+  [...groups.entries()]
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .forEach(([chapter, items]) => {
+      const answered = items.filter((q) => progressFor(q.number).selected);
+      const wrong = items.filter((q) => progressFor(q.number).wrong);
+      const correct = answered.filter((q) => progressFor(q.number).selected === q.answer && !progressFor(q.number).wrong);
+      const attempts = items.reduce((sum, q) => sum + progressFor(q.number).totalAttempts, 0);
+      const wrongAttempts = items.reduce((sum, q) => sum + progressFor(q.number).wrongAttempts, 0);
+      const accuracy = answered.length ? Math.round((correct.length / answered.length) * 100) : 0;
+      const card = document.createElement("div");
+      card.className = "chapter-card";
+      card.innerHTML = `
+        <button type="button">第 ${chapter} 章</button>
+        <div class="chapter-metrics">
+          <div><span>题量</span><strong>${items.length}</strong></div>
+          <div><span>已答</span><strong>${answered.length}</strong></div>
+          <div><span>正确率</span><strong>${accuracy}%</strong></div>
+          <div><span>当前错题</span><strong>${wrong.length}</strong></div>
+          <div><span>作答次数</span><strong>${attempts}</strong></div>
+          <div><span>错误次数</span><strong>${wrongAttempts}</strong></div>
+        </div>
+      `;
+      card.querySelector("button").addEventListener("click", () => {
+        state.chapter = chapter;
+        state.mode = "all";
+        document.querySelectorAll("[data-mode]").forEach((item) => item.classList.remove("active"));
+        document.querySelector('[data-mode="all"]').classList.add("active");
+        state.currentNumber = items[0].number;
+        render();
+      });
+      els.chapterBoard.appendChild(card);
+    });
+}
+
 function renderWrongSummary() {
+  const questions = currentQuestions();
   const wrong = questions.filter((q) => progressFor(q.number).wrong);
   if (!wrong.length) {
     els.wrongSummary.innerHTML = `<p class="empty">错题本为空。答错的题会自动加入，也可以手动加入。</p>`;
@@ -181,7 +278,7 @@ function renderWrongSummary() {
     item.innerHTML = `
       <button type="button">第 ${question.number} 题</button>
       <div>
-        <strong>${question.chapter}</strong>
+        <strong>${question.chapter} · 已答 ${progressFor(question.number).totalAttempts} 次 · 错 ${progressFor(question.number).wrongAttempts} 次</strong>
         <p>${question.question}</p>
       </div>
     `;
@@ -193,8 +290,14 @@ function renderWrongSummary() {
 function answerQuestion(question, letter) {
   const progress = progressFor(question.number);
   progress.selected = letter;
-  progress.attempts += 1;
-  progress.wrong = letter !== question.answer;
+  progress.totalAttempts += 1;
+  if (letter !== question.answer) {
+    progress.wrongAttempts += 1;
+    progress.wrong = true;
+  } else {
+    progress.wrong = false;
+  }
+  progress.retrying = false;
   saveProgress();
   render();
 }
@@ -213,8 +316,10 @@ function render() {
     state.currentNumber = list[0].number;
   }
   renderStats();
+  renderChapters();
   renderQuestionList(list);
   renderQuestion(list);
+  renderChapterBoard();
   renderWrongSummary();
 }
 
@@ -225,6 +330,16 @@ document.querySelectorAll("[data-mode]").forEach((button) => {
     state.mode = button.dataset.mode;
     render();
   });
+});
+
+els.paperFilter.addEventListener("change", (event) => {
+  state.paperId = event.target.value;
+  state.chapter = "all";
+  state.query = "";
+  els.searchInput.value = "";
+  const first = currentQuestions()[0];
+  state.currentNumber = first?.number || 0;
+  render();
 });
 
 els.chapterFilter.addEventListener("change", (event) => {
@@ -247,7 +362,19 @@ els.markWrongBtn.addEventListener("click", () => {
 });
 
 els.clearWrongBtn.addEventListener("click", () => {
-  progressFor(currentQuestion().number).wrong = false;
+  const progress = progressFor(currentQuestion().number);
+  progress.wrong = false;
+  progress.retrying = false;
+  saveProgress();
+  render();
+});
+
+els.retryWrongBtn.addEventListener("click", () => {
+  const question = currentQuestion();
+  if (!question) return;
+  const progress = progressFor(question.number);
+  progress.retrying = true;
+  progress.selected = "";
   saveProgress();
   render();
 });
@@ -261,10 +388,11 @@ els.shuffleBtn.addEventListener("click", () => {
 
 els.resetBtn.addEventListener("click", () => {
   if (!confirm("确定清空所有答题记录和错题本吗？")) return;
-  state.progress = {};
+  state.progress[state.paperId] = {};
   saveProgress();
   render();
 });
 
+renderPapers();
 renderChapters();
 render();

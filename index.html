@@ -4,15 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#176b6b" />
-    <title>长期保险模拟试题学习</title>
+    <title>IIQE 模拟试题学习</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header class="topbar">
       <div>
-        <p class="kicker">试卷三 2025 年版</p>
-        <h1>长期保险模拟试题学习</h1>
+        <p class="kicker" id="paperKicker">IIQE 2025 年版</p>
+        <h1>模拟试题学习</h1>
       </div>
       <div class="stats" aria-label="学习统计">
         <div><strong id="totalCount">0</strong><span>题库</span></div>
@@ -24,6 +24,11 @@
 
     <main class="layout">
       <aside class="sidebar" aria-label="学习控制">
+        <section>
+          <h2>试卷</h2>
+          <select id="paperFilter" aria-label="选择试卷"></select>
+        </section>
+
         <section>
           <h2>模式</h2>
           <div class="segmented">
@@ -45,6 +50,7 @@
 
         <section class="actions">
           <button id="shuffleBtn" type="button">随机一题</button>
+          <button id="retryWrongBtn" type="button">错题重做</button>
           <button id="resetBtn" type="button">清空记录</button>
         </section>
 
@@ -77,13 +83,18 @@
         </article>
 
         <section class="review">
+          <h2>章节看板</h2>
+          <div id="chapterBoard" class="chapter-board"></div>
+        </section>
+
+        <section class="review">
           <h2>错题整理</h2>
           <div id="wrongSummary" class="wrong-summary"></div>
         </section>
       </section>
     </main>
 
-    <script src="questions.js"></script>
+    <script src="question-banks.js"></script>
     <script src="app.js"></script>
     <script>
       if ("serviceWorker" in navigator) {

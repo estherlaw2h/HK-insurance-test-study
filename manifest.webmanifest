@@ -1,7 +1,7 @@
 {
-  "name": "长期保险模拟试题学习",
-  "short_name": "长期保险题库",
-  "description": "试卷三长期保险模拟试题练习、即时判分和错题整理。",
+  "name": "IIQE 模拟试题学习",
+  "short_name": "IIQE 题库",
+  "description": "卷一保险原理及实务、卷三长期保险模拟试题练习、即时判分和错题整理。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

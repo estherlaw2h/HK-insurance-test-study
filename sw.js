@@ -1,10 +1,10 @@
-const CACHE_NAME = "long-term-insurance-study-v1";
+const CACHE_NAME = "iiqe-study-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./questions.js",
+  "./question-banks.js",
   "./manifest.webmanifest",
   "./icon.svg",
 ];
